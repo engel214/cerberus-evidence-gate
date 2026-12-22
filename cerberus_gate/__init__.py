@@ -250,7 +250,10 @@ def _check_expected_digest(raw, expected):
     return True
 
 
-def _verify_validated(root, manifest, trusted_digest_checked):
+def _verify_validated(root, manifest, anchor_checked):
+    # This is only the status of the separate check, not its digest or input.
+    if type(anchor_checked) is not bool:
+        raise GateError("invalid-anchor-check-status")
     entries = manifest["entries"]
     findings = []
     try:
@@ -275,7 +278,7 @@ def _verify_validated(root, manifest, trusted_digest_checked):
     return {"schema": "cerberus-verification/1", "decision": "verified" if all(
         item["reason"] == "match" for item in findings) else "review-required",
         "checked": len(findings), "findings": findings,
-        "trusted_digest_checked": trusted_digest_checked,
+        "trusted_digest_checked": True if anchor_checked else False,
         "notice": "Integrity matches a supplied baseline, not authenticity or safety."}
 
 
