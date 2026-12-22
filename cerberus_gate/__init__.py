@@ -8,7 +8,7 @@ import re
 import stat
 import unicodedata
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 MAX_FILE = 4 * 1024 * 1024
 MAX_TOTAL = 32 * 1024 * 1024
 MAX_MANIFEST = 128 * 1024
@@ -158,18 +158,20 @@ def verify(root, manifest):
     """Check a validated copy; reports contain indices and reason codes, not names/content."""
     raw = encode(manifest).encode("ascii")
     entries = load_manifest(raw)["entries"]
-    remaining = MAX_TOTAL
     findings = []
     for index, row in enumerate(entries, 1):
         try:
-            data = read_relative(root, row["path"], min(MAX_FILE, remaining))
-            remaining -= len(data)
+            # Reserve at most the validated declared size. A growing file is
+            # refused before its contents are read, rather than consuming the
+            # budget for later entries. Manifest aggregate size is bounded.
+            data = read_relative(root, row["path"], row["size"])
             if len(data) != row["size"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
                 reason = "content-mismatch"
             else:
                 reason = "match"
         except GateError as exc:
-            reason = str(exc)
+            reason = ('content-size-exceeds-baseline' if str(exc) == 'file-budget-exceeded'
+                      else str(exc))
         findings.append({"entry": index, "reason": reason})
     return {"schema": "cerberus-verification/1", "decision": "verified" if all(
         item["reason"] == "match" for item in findings) else "review-required",
