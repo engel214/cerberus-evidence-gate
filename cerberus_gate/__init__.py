@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import re
 import stat
 import unicodedata
+from contextlib import contextmanager
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 MAX_FILE = 4 * 1024 * 1024
 MAX_TOTAL = 32 * 1024 * 1024
 MAX_MANIFEST = 128 * 1024
@@ -31,12 +33,37 @@ class GateError(ValueError):
 
 
 def _parts(name):
-    if not isinstance(name, str) or not 1 <= len(name) <= 512 or name.startswith("/"):
+    if type(name) is not str or not 1 <= len(name) <= 512 or name.startswith("/"):
         raise GateError("invalid-relative-path")
     parts = name.split("/")
-    if any(x in ("", ".", "..") or PATH_PART.fullmatch(x) is None for x in parts):
+    if any(x in ("", ".", "..") or x.endswith((" ", ".")) or PATH_PART.fullmatch(x) is None
+           for x in parts):
         raise GateError("invalid-relative-path")
     return parts
+
+
+def _names_valid(names, duplicate_reason="duplicate-path"):
+    """Reject ambiguous paths consistently, even on case-sensitive filesystems."""
+    files = set()
+    exact = set()
+    directories = {}
+    for name in names:
+        parts = _parts(name)
+        if name in exact:
+            raise GateError(duplicate_reason)
+        exact.add(name)
+        key = name.casefold()
+        if key in files:
+            raise GateError("duplicate-or-case-conflict")
+        files.add(key)
+        for i in range(1, len(parts)):
+            original = "/".join(parts[:i])
+            folded = original.casefold()
+            previous = directories.setdefault(folded, original)
+            if previous != original:
+                raise GateError("directory-case-conflict")
+    if files.intersection(directories):
+        raise GateError("file-directory-conflict")
 
 
 def _flags():
@@ -48,7 +75,42 @@ def _flags():
 
 
 def _stamp(st):
-    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_nlink
+
+
+class _Root:
+    """Internal borrowed descriptor: caller's context owns the lifetime."""
+
+    def __init__(self, descriptor, device):
+        self.descriptor = descriptor
+        self.device = device
+
+
+@contextmanager
+def _opened_root(root):
+    if isinstance(root, _Root):
+        yield root
+        return
+    descriptor = None
+    try:
+        descriptor = os.open(root, _flags() | os.O_DIRECTORY)
+        device = os.fstat(descriptor).st_dev
+    except FileNotFoundError as exc:
+        if descriptor is not None:
+            os.close(descriptor)
+        raise GateError("missing-file") from exc
+    except GateError:
+        if descriptor is not None:
+            os.close(descriptor)
+        raise
+    except (OSError, TypeError, ValueError) as exc:
+        if descriptor is not None:
+            os.close(descriptor)
+        raise GateError("unsafe-or-unreadable-file") from exc
+    try:
+        yield _Root(descriptor, device)
+    finally:
+        os.close(descriptor)
 
 
 def read_relative(root, name, limit=MAX_FILE):
@@ -59,55 +121,62 @@ def read_relative(root, name, limit=MAX_FILE):
     flags = _flags()
     directory = None
     fd = None
-    try:
-        directory = os.open(root, flags | os.O_DIRECTORY)
-        device = os.fstat(directory).st_dev
-        for part in parts[:-1]:
-            child = os.open(part, flags | os.O_DIRECTORY, dir_fd=directory)
-            if os.fstat(child).st_dev != device:
-                os.close(child)
-                raise GateError("cross-device-path")
-            os.close(directory)
-            directory = child
-        fd = os.open(parts[-1], flags, dir_fd=directory)
-        before = os.fstat(fd)
-        if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_dev != device:
-            raise GateError("not-isolated-regular-file")
-        if before.st_size > limit:
-            raise GateError("file-budget-exceeded")
-        with os.fdopen(fd, "rb") as handle:
-            fd = None
-            raw = handle.read(limit + 1)
-            after = os.fstat(handle.fileno())
-        if len(raw) > limit:
-            raise GateError("file-budget-exceeded")
-        if _stamp(before) != _stamp(after) or before.st_size != len(raw):
-            raise GateError("file-changed-during-read")
-        return raw
-    except FileNotFoundError as exc:
-        raise GateError("missing-file") from exc
-    except OSError as exc:
-        raise GateError("unsafe-or-unreadable-file") from exc
-    finally:
-        if fd is not None:
-            os.close(fd)
-        if directory is not None:
-            os.close(directory)
+    with _opened_root(root) as held:
+        try:
+            directory = os.dup(held.descriptor)
+            for part in parts[:-1]:
+                child = os.open(part, flags | os.O_DIRECTORY, dir_fd=directory)
+                try:
+                    if os.fstat(child).st_dev != held.device:
+                        raise GateError("cross-device-path")
+                except BaseException:
+                    os.close(child)
+                    raise
+                os.close(directory)
+                directory = child
+            fd = os.open(parts[-1], flags, dir_fd=directory)
+            before = os.fstat(fd)
+            if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_dev != held.device:
+                raise GateError("not-isolated-regular-file")
+            if before.st_size > limit:
+                raise GateError("file-budget-exceeded")
+            with os.fdopen(fd, "rb") as handle:
+                fd = None
+                raw = handle.read(limit + 1)
+                after = os.fstat(handle.fileno())
+            if len(raw) > limit:
+                raise GateError("file-budget-exceeded")
+            if _stamp(before) != _stamp(after) or before.st_size != len(raw):
+                raise GateError("file-changed-during-read")
+            return raw
+        except FileNotFoundError as exc:
+            raise GateError("missing-file") from exc
+        except OSError as exc:
+            raise GateError("unsafe-or-unreadable-file") from exc
+        finally:
+            if fd is not None:
+                os.close(fd)
+            if directory is not None:
+                os.close(directory)
 
 
 def baseline(root, names):
-    """Build a local manifest from an explicit bounded list, never walk directories."""
-    if not isinstance(names, (list, tuple)) or not 1 <= len(names) <= MAX_ENTRIES:
+    """Build a bounded local manifest from an explicit list, never walk directories."""
+    if type(names) not in (list, tuple) or not 1 <= len(names) <= MAX_ENTRIES:
         raise GateError("invalid-entry-count")
-    if any(not isinstance(name, str) for name in names) or len(set(names)) != len(names):
+    names = tuple(names)
+    if any(type(name) is not str for name in names):
         raise GateError("duplicate-or-invalid-path")
+    _names_valid(names, duplicate_reason="duplicate-or-invalid-path")
     entries = []
     remaining = MAX_TOTAL
-    for name in names:
-        raw = read_relative(root, name, min(MAX_FILE, remaining))
-        remaining -= len(raw)
-        entries.append({"path": name, "size": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
-    return {"schema": "cerberus-integrity/1", "entries": entries}
+    with _opened_root(root) as held:
+        for name in names:
+            raw = read_relative(held, name, min(MAX_FILE, remaining))
+            remaining -= len(raw)
+            entries.append({"path": name, "size": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+    manifest = {"schema": "cerberus-integrity/1", "entries": entries}
+    return _validated_manifest(manifest)
 
 
 def _unique(items):
@@ -119,64 +188,117 @@ def _unique(items):
     return value
 
 
+def _exact_fields(value, fields):
+    return (type(value) is dict and len(value) == len(fields)
+            and all(type(key) is str for key in value) and value.keys() == fields)
+
+
+def _validated_manifest(obj):
+    """Validate and copy bounded built-in JSON types before any encoding or file IO."""
+    if (not _exact_fields(obj, {"schema", "entries"}) or type(obj["schema"]) is not str
+            or obj["schema"] != "cerberus-integrity/1"):
+        raise GateError("invalid-manifest-schema")
+    entries = obj["entries"]
+    if type(entries) is not list or not 1 <= len(entries) <= MAX_ENTRIES:
+        raise GateError("invalid-entry-count")
+    checked = []
+    total = 0
+    for row in entries:
+        if len(checked) >= MAX_ENTRIES:
+            raise GateError("invalid-entry-count")
+        if not _exact_fields(row, {"path", "size", "sha256"}):
+            raise GateError("invalid-entry")
+        path, size, digest = row["path"], row["size"], row["sha256"]
+        _parts(path)
+        if type(size) is not int or not 0 <= size <= MAX_FILE:
+            raise GateError("invalid-size")
+        if type(digest) is not str or len(digest) != 64 or DIGEST.fullmatch(digest) is None:
+            raise GateError("invalid-digest")
+        total += size
+        if total > MAX_TOTAL:
+            raise GateError("manifest-total-budget-exceeded")
+        checked.append({"path": path, "size": size, "sha256": digest})
+    _names_valid([row["path"] for row in checked])
+    manifest = {"schema": "cerberus-integrity/1", "entries": checked}
+    # Validated fields and entry count bound this serialization.
+    if len(encode(manifest).encode("ascii")) > MAX_MANIFEST:
+        raise GateError("manifest-budget-exceeded")
+    return manifest
+
+
 def load_manifest(raw):
-    if not isinstance(raw, bytes) or len(raw) > MAX_MANIFEST:
+    if type(raw) is not bytes or len(raw) > MAX_MANIFEST:
         raise GateError("manifest-budget-exceeded")
     try:
         obj = json.loads(raw, object_pairs_hook=_unique)
     except (UnicodeError, ValueError, RecursionError) as exc:
         raise GateError("invalid-manifest-json") from exc
-    if not isinstance(obj, dict) or set(obj) != {"schema", "entries"} or obj["schema"] != "cerberus-integrity/1":
-        raise GateError("invalid-manifest-schema")
-    entries = obj["entries"]
-    if not isinstance(entries, list) or not 1 <= len(entries) <= MAX_ENTRIES:
-        raise GateError("invalid-entry-count")
-    seen = set()
-    total = 0
-    for row in entries:
-        if not isinstance(row, dict) or set(row) != {"path", "size", "sha256"}:
-            raise GateError("invalid-entry")
-        _parts(row["path"])
-        if row["path"] in seen:
-            raise GateError("duplicate-path")
-        seen.add(row["path"])
-        if type(row["size"]) is not int or not 0 <= row["size"] <= MAX_FILE:
-            raise GateError("invalid-size")
-        if not isinstance(row["sha256"], str) or DIGEST.fullmatch(row["sha256"]) is None:
-            raise GateError("invalid-digest")
-        total += row["size"]
-        if total > MAX_TOTAL:
-            raise GateError("manifest-total-budget-exceeded")
-    return obj
+    return _validated_manifest(obj)
 
 
 def encode(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
 
 
-def verify(root, manifest):
-    """Check a validated copy; reports contain indices and reason codes, not names/content."""
-    raw = encode(manifest).encode("ascii")
-    entries = load_manifest(raw)["entries"]
+def _check_expected_digest(raw, expected):
+    if expected is None:
+        return False
+    if type(expected) is not str or len(expected) != 64 or DIGEST.fullmatch(expected) is None:
+        raise GateError("invalid-expected-manifest-digest")
+    if not hmac.compare_digest(hashlib.sha256(raw).hexdigest(), expected):
+        raise GateError("manifest-digest-mismatch")
+    return True
+
+
+def _verify_validated(root, manifest, trusted_digest_checked):
+    entries = manifest["entries"]
     findings = []
-    for index, row in enumerate(entries, 1):
-        try:
-            # Reserve at most the validated declared size. A growing file is
-            # refused before its contents are read, rather than consuming the
-            # budget for later entries. Manifest aggregate size is bounded.
-            data = read_relative(root, row["path"], row["size"])
-            if len(data) != row["size"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
-                reason = "content-mismatch"
-            else:
-                reason = "match"
-        except GateError as exc:
-            reason = ('content-size-exceeds-baseline' if str(exc) == 'file-budget-exceeded'
-                      else str(exc))
-        findings.append({"entry": index, "reason": reason})
+    try:
+        with _opened_root(root) as held:
+            for index, row in enumerate(entries, 1):
+                try:
+                    # Reserve at most the validated declared size; an oversized
+                    # changed file cannot starve later checks.
+                    data = read_relative(held, row["path"], row["size"])
+                    if len(data) != row["size"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
+                        reason = "content-mismatch"
+                    else:
+                        reason = "match"
+                except GateError as exc:
+                    reason = ("content-size-exceeds-baseline" if str(exc) == "file-budget-exceeded"
+                              else str(exc))
+                findings.append({"entry": index, "reason": reason})
+    except GateError as exc:
+        # Preserve the report shape for an unavailable root without repeated opens.
+        findings = [{"entry": index, "reason": str(exc)}
+                    for index in range(1, len(entries) + 1)]
     return {"schema": "cerberus-verification/1", "decision": "verified" if all(
         item["reason"] == "match" for item in findings) else "review-required",
         "checked": len(findings), "findings": findings,
+        "trusted_digest_checked": trusted_digest_checked,
         "notice": "Integrity matches a supplied baseline, not authenticity or safety."}
+
+
+def verify(root, manifest, *, expected_manifest_sha256=None):
+    """Verify a bounded object; optional digest is of canonical ASCII JSON (no newline)."""
+    checked = _validated_manifest(manifest)
+    trusted = _check_expected_digest(encode(checked).encode("ascii"), expected_manifest_sha256)
+    return _verify_validated(root, checked, trusted)
+
+
+def verify_bytes(root, raw, *, expected_manifest_sha256=None):
+    """Verify raw manifest bytes; if supplied, check a separately trusted exact-byte digest first."""
+    if type(raw) is not bytes or len(raw) > MAX_MANIFEST:
+        raise GateError("manifest-budget-exceeded")
+    trusted = _check_expected_digest(raw, expected_manifest_sha256)
+    return _verify_validated(root, load_manifest(raw), trusted)
+
+
+def verify_manifest(root, name, *, expected_manifest_sha256=None):
+    """Read the relative manifest and its entries from one held trusted root."""
+    with _opened_root(root) as held:
+        raw = read_relative(held, name, MAX_MANIFEST)
+        return verify_bytes(held, raw, expected_manifest_sha256=expected_manifest_sha256)
 
 
 def review_text(raw, origin, action):

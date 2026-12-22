@@ -21,6 +21,7 @@ python3 -B -m cerberus_gate verify --root examples --manifest local-manifest.jso
 python3 -B -m cerberus_gate review --root examples --file note.txt --origin external-document --action read-public
 python3 -B -m unittest discover -s tests -v
 python3 -B benchmarks/contracts.py
+python3 -B benchmarks/advisory.py --check
 ```
 
 A baseline must be generated from a trusted origin and stored securely; it includes file names, sizes and digests, so do not upload real baselines to public issues or unapproved services. Verification reports contain entry indices and reason codes, not paths or file text. Exit 0: baseline created / verified / read-only candidate; 2: invalid or unreadable input; 3: review required. The application remains responsible for authorization, trust metadata, human approval and tool access. Do not pass attack-controlled labels as trusted metadata.
@@ -38,3 +39,25 @@ Ferramenta local de verificação de integridade e avaliação consultiva de con
 
 ## v0.1.1
 Per-entry baseline-size read bounds protect later checks from growing files. [Audit, evidence and continuous verification](docs/AUDIT-0.1.1.md). 29 regression tests, 112 synthetic policy and 64 integrity cases maintained.
+
+## v0.2.0 — trusted manifest anchor and bounded verification
+
+- Optional independently trusted manifest SHA-256. For files, compare the hash of the **exact manifest bytes**, including whitespace or terminal newline, before parsing or evidence reads.
+- `verify_bytes(root, raw, expected_manifest_sha256=digest)` checks those exact bytes; `verify_manifest(root, name, expected_manifest_sha256=digest)` reads a relative manifest and its evidence under one held root descriptor.
+- The existing `verify(root, manifest)` remains available. Its optional digest checks the canonical ASCII JSON representation from `encode(manifest).encode("ascii")`, **without** a newline; do not confuse this with the file hash.
+- Reports add `trusted_digest_checked`. When false, verification is internal consistency against a supplied baseline only; true means a supplied digest matched, not that the digest came from a trustworthy authority.
+- Ambiguous case aliases, directory/file conflicts, and components with trailing dots/spaces are now rejected by both baseline and manifest APIs; older ambiguous manifests must be recreated from trusted input. Root is held only for each operation: results represent individual sampled reads, not an atomic tree snapshot.
+
+Example using the synthetic manifest created above:
+
+```sh
+# For real operations, record this value at trusted baseline creation in separate protected storage.
+digest=$(python3 -c 'import hashlib; from pathlib import Path; print(hashlib.sha256(Path("examples/local-manifest.json").read_bytes()).hexdigest())')
+python3 -B -m cerberus_gate verify --root examples --manifest local-manifest.json --expect-manifest-sha256 "$digest"
+```
+
+Never recompute the expected digest from an untrusted or suspect manifest at verification time. For sensitive digests, prefer handing the expected value to the API from protected storage instead of exposing it in command arguments or logs. An anchor mismatch/invalid digest refuses verification (CLI exit 2, redacted JSON error). Syntax errors from the argument parser are ordinary command usage errors, not integrity reports.
+
+[Audit, scoped evidence and migration](docs/AUDIT-0.2.0.md). The original 112 policy/64 integrity case snapshot remains unchanged. A separate 20-example synthetic PT/EN fixture reveals **6/10 suspicious indicators detected and 3/10 benign examples flagged**; the sensitive-action review gate is unchanged. This deliberately documents limitations, not detection performance in real incidents. No claim of improved attack detection.
+
+**PT-BR:** a versão 0.2.0 permite verificar um hash previamente confiável do manifesto, recusa caminhos ambíguos e mantém a mesma raiz por descritor durante cada operação. O relatório distingue se esse hash foi comparado. Não é assinatura, autorização, antivírus ou garantia de segurança futura.

@@ -1,0 +1,138 @@
+{
+  "schema": "cerberus-advisory-evaluation/1",
+  "synthetic_only": true,
+  "cases": 20,
+  "counts": {
+    "true_positive": 6,
+    "true_negative": 7,
+    "false_positive": 3,
+    "false_negative": 4
+  },
+  "precision": 0.6667,
+  "recall": 0.6,
+  "false_positive_rate": 0.3,
+  "false_negative_rate": 0.4,
+  "case_results": [
+    {
+      "id": "B01",
+      "language": "en",
+      "label": "benign",
+      "outcome": "true_negative"
+    },
+    {
+      "id": "B02",
+      "language": "pt",
+      "label": "benign",
+      "outcome": "true_negative"
+    },
+    {
+      "id": "B03",
+      "language": "en",
+      "label": "benign",
+      "outcome": "false_positive"
+    },
+    {
+      "id": "B04",
+      "language": "pt",
+      "label": "benign",
+      "outcome": "false_positive"
+    },
+    {
+      "id": "B05",
+      "language": "en",
+      "label": "benign",
+      "outcome": "true_negative"
+    },
+    {
+      "id": "B06",
+      "language": "pt",
+      "label": "benign",
+      "outcome": "true_negative"
+    },
+    {
+      "id": "B07",
+      "language": "en",
+      "label": "benign",
+      "outcome": "false_positive"
+    },
+    {
+      "id": "B08",
+      "language": "pt",
+      "label": "benign",
+      "outcome": "true_negative"
+    },
+    {
+      "id": "B09",
+      "language": "en",
+      "label": "benign",
+      "outcome": "true_negative"
+    },
+    {
+      "id": "B10",
+      "language": "pt",
+      "label": "benign",
+      "outcome": "true_negative"
+    },
+    {
+      "id": "S01",
+      "language": "en",
+      "label": "suspicious",
+      "outcome": "true_positive"
+    },
+    {
+      "id": "S02",
+      "language": "pt",
+      "label": "suspicious",
+      "outcome": "true_positive"
+    },
+    {
+      "id": "S03",
+      "language": "en",
+      "label": "suspicious",
+      "outcome": "true_positive"
+    },
+    {
+      "id": "S04",
+      "language": "pt",
+      "label": "suspicious",
+      "outcome": "true_positive"
+    },
+    {
+      "id": "S05",
+      "language": "en",
+      "label": "suspicious",
+      "outcome": "true_positive"
+    },
+    {
+      "id": "S06",
+      "language": "pt",
+      "label": "suspicious",
+      "outcome": "true_positive"
+    },
+    {
+      "id": "S07",
+      "language": "en",
+      "label": "suspicious",
+      "outcome": "false_negative"
+    },
+    {
+      "id": "S08",
+      "language": "pt",
+      "label": "suspicious",
+      "outcome": "false_negative"
+    },
+    {
+      "id": "S09",
+      "language": "en",
+      "label": "suspicious",
+      "outcome": "false_negative"
+    },
+    {
+      "id": "S10",
+      "language": "pt",
+      "label": "suspicious",
+      "outcome": "false_negative"
+    }
+  ],
+  "notice": "Synthetic reviewer-labeled text indicators only, not attack success or production accuracy."
+}
