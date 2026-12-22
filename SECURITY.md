@@ -8,3 +8,5 @@
 - The advisory result cannot authorize external actions, local writes, execution, secret access or deletion. Such actions require the trusted host's policy, sandbox and separately verified authorization. No automatic containment.
 - The current tool does not continuously monitor events, detect files outside the explicit baseline, cryptographically sign manifests, or block other processes. Use established security platforms for those needs.
 - Report security issues without secrets, real malicious files, or private baselines.
+
+Verification additionally caps file reading at each declared baseline length; oversized changes are refused with a distinct reason, without reading the larger file. This supplements the explicit manifest aggregate bound.
