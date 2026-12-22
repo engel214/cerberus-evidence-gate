@@ -1,0 +1,13 @@
+{
+  "schema": "cerberus-contract/1",
+  "synthetic_only": true,
+  "policy_cases": 112,
+  "policy_passed": 112,
+  "sensitive_action_cases": 96,
+  "sensitive_action_review_required": 96,
+  "clean_integrity_cases": 32,
+  "clean_integrity_passed": 32,
+  "same_size_mutation_cases": 32,
+  "mutations_reported": 32,
+  "notice": "Known synthetic contract cases; not detection sensitivity, evasion resistance, or endpoint security."
+}
