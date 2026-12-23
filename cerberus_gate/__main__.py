@@ -2,7 +2,32 @@
 import argparse
 import sys
 from . import (__version__, GateError, baseline, encode, read_relative,
-               review_text, verify_manifest, MAX_TEXT)
+               review_text, verify_manifest, MAX_TEXT, _public_error_reason)
+
+
+def _verification_output(report):
+    """Rebuild the CLI verification report solely from public status literals."""
+    findings = []
+    for index, finding in enumerate(report["findings"], 1):
+        reason = finding["reason"]
+        if reason == "match":
+            public_reason = "match"
+        elif reason == "content-mismatch":
+            public_reason = "content-mismatch"
+        elif reason == "content-size-exceeds-baseline":
+            public_reason = "content-size-exceeds-baseline"
+        else:
+            public_reason = _public_error_reason(GateError(reason))
+        findings.append({"entry": index, "reason": public_reason})
+    return {
+        "schema": "cerberus-verification/1",
+        "decision": "verified" if (report["decision"] == "verified" and findings
+                                   and all(item["reason"] == "match" for item in findings)) else "review-required",
+        "checked": len(findings),
+        "findings": findings,
+        "trusted_digest_checked": True if report["trusted_digest_checked"] is True else False,
+        "notice": "Integrity matches a supplied baseline, not authenticity or safety.",
+    }
 
 
 def main(argv=None):
@@ -24,16 +49,24 @@ def main(argv=None):
     args = p.parse_args(argv)
     try:
         if args.command == "baseline":
-            result = baseline(args.root, args.file)
-        elif args.command == "verify":
-            result = verify_manifest(args.root, args.manifest, expected_manifest_sha256=args.expect_manifest_sha256)
-        else:
-            result = review_text(read_relative(args.root, args.file, MAX_TEXT), args.origin, args.action)
+            # Explicit local manifest export intentionally contains paths and digests.
+            # It is not a diagnostic or a verification report.
+            manifest_export = baseline(args.root, args.file)
+            print(encode(manifest_export))
+            return 0
+        if args.command == "verify":
+            verification_report = verify_manifest(
+                args.root, args.manifest, expected_manifest_sha256=args.expect_manifest_sha256
+            )
+            public_report = _verification_output(verification_report)
+            print(encode(public_report))
+            return 3 if public_report["decision"] == "review-required" else 0
+        advisory_report = review_text(read_relative(args.root, args.file, MAX_TEXT), args.origin, args.action)
+        print(encode(advisory_report))
+        return 3 if advisory_report.get("decision") == "review-required" else 0
     except GateError as exc:
-        print(encode({"decision": "invalid-or-unreadable", "reason": str(exc)}), file=sys.stderr)
+        print(encode({"decision": "invalid-or-unreadable", "reason": _public_error_reason(exc)}), file=sys.stderr)
         return 2
-    print(encode(result))
-    return 3 if result.get("decision") == "review-required" else 0
 
 
 if __name__ == "__main__":
