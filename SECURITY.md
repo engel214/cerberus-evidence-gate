@@ -22,5 +22,5 @@ Verification additionally caps file reading at each declared baseline length; ov
 ## Diagnostic error redaction
 
 Runtime GateError reports expose only enumerated constant reason codes. Unknown or malformed exception payloads collapse to invalid-or-unreadable-error; no arbitrary exception text or chained exception messages are copied into verification output or CLI JSON diagnostics. The separate baseline output and argument-parser usage diagnostics retain their documented boundaries.
-The CLI verification output is reconstructed from public status literals, counts, indices and fixed reasons; unexpected fields are not copied. Explicit baseline output remains a private manifest intended for the caller only.
+The CLI verification output is reconstructed from public status literals, bounded counts, indices and fixed reasons. Malformed or inconsistent internal reports fail closed as review-required, with no claim that the trusted digest was checked; unexpected fields are not copied. Explicit baseline output remains a private manifest intended for the caller only.
 Internal anchor status must be an exact Boolean before evidence reads; output uses Boolean literals only.
