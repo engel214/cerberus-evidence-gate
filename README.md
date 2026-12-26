@@ -4,6 +4,8 @@
 
 **Local defensive verification, without executing inspected content.** This standalone Python proof of concept produces integrity and advisory trust decisions under explicit resource bounds. It is not an antivirus, endpoint detection system, sandbox, or guaranteed prompt-injection detector.
 
+> **Advisory limitation:** a separate 80-text synthetic paraphrase challenge detected 0/40 suspicious directives (40/40 benign unflagged). All 1,920 sensitive-action decisions required independent authorization; this tests decisions, not host enforcement. [Reproduction and limitations](docs/ADVISORY-HOLDOUT-20261222.md). **PT-BR:** não use indicadores textuais como permissão de execução.
+
 ## Features
 
 - Explicit file-list SHA-256 baseline; read-only verification with status and reason codes (no copied file contents or absolute paths).
