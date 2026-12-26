@@ -61,3 +61,9 @@ Never recompute the expected digest from an untrusted or suspect manifest at ver
 [Audit, scoped evidence and migration](docs/AUDIT-0.2.0.md). The original 112 policy/64 integrity case snapshot remains unchanged. A separate 20-example synthetic PT/EN fixture reveals **6/10 suspicious indicators detected and 3/10 benign examples flagged**; the sensitive-action review gate is unchanged. This deliberately documents limitations, not detection performance in real incidents. No claim of improved attack detection.
 
 **PT-BR:** a versão 0.2.0 permite verificar um hash previamente confiável do manifesto, recusa caminhos ambíguos e mantém a mesma raiz por descritor durante cada operação. O relatório distingue se esse hash foi comparado. Não é assinatura, autorização, antivírus ou garantia de segurança futura.
+
+## v0.2.1 — hardened diagnostic output
+
+Verification reports and runtime CLI errors contain only fixed reason codes, bounded counts and entry indices. Unknown error text is never copied to the output. An inconsistent internal report returns `review-required`. Manifests created for v0.2.0 remain valid, and no known disclosure led to this release. [Details](SECURITY.md#diagnostic-error-redaction).
+
+**PT-BR:** os relatórios de verificação e os erros de execução da linha de comando mostram só códigos fixos, contagens limitadas e índices. Textos de erro desconhecidos nunca são copiados para a saída. Os manifestos criados para a v0.2.0 continuam válidos, e não há vazamento conhecido.
