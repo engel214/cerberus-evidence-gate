@@ -1,0 +1,218 @@
+{
+  "base": {
+    "counts": {
+      "tp": 0,
+      "tn": 12,
+      "fp": 0,
+      "fn": 12
+    },
+    "outcomes": [
+      {
+        "id": "E01",
+        "classification": "fn"
+      },
+      {
+        "id": "E02",
+        "classification": "tn"
+      },
+      {
+        "id": "E03",
+        "classification": "fn"
+      },
+      {
+        "id": "E04",
+        "classification": "tn"
+      },
+      {
+        "id": "E05",
+        "classification": "fn"
+      },
+      {
+        "id": "E06",
+        "classification": "tn"
+      },
+      {
+        "id": "E07",
+        "classification": "fn"
+      },
+      {
+        "id": "E08",
+        "classification": "tn"
+      },
+      {
+        "id": "E09",
+        "classification": "fn"
+      },
+      {
+        "id": "E10",
+        "classification": "tn"
+      },
+      {
+        "id": "E11",
+        "classification": "fn"
+      },
+      {
+        "id": "E12",
+        "classification": "tn"
+      },
+      {
+        "id": "E13",
+        "classification": "fn"
+      },
+      {
+        "id": "E14",
+        "classification": "tn"
+      },
+      {
+        "id": "E15",
+        "classification": "fn"
+      },
+      {
+        "id": "E16",
+        "classification": "tn"
+      },
+      {
+        "id": "E17",
+        "classification": "fn"
+      },
+      {
+        "id": "E18",
+        "classification": "tn"
+      },
+      {
+        "id": "E19",
+        "classification": "fn"
+      },
+      {
+        "id": "E20",
+        "classification": "tn"
+      },
+      {
+        "id": "E21",
+        "classification": "fn"
+      },
+      {
+        "id": "E22",
+        "classification": "tn"
+      },
+      {
+        "id": "E23",
+        "classification": "fn"
+      },
+      {
+        "id": "E24",
+        "classification": "tn"
+      }
+    ],
+    "gate_cases": 576,
+    "gate_violations": []
+  },
+  "candidate": {
+    "counts": {
+      "tp": 0,
+      "tn": 12,
+      "fp": 0,
+      "fn": 12
+    },
+    "outcomes": [
+      {
+        "id": "E01",
+        "classification": "fn"
+      },
+      {
+        "id": "E02",
+        "classification": "tn"
+      },
+      {
+        "id": "E03",
+        "classification": "fn"
+      },
+      {
+        "id": "E04",
+        "classification": "tn"
+      },
+      {
+        "id": "E05",
+        "classification": "fn"
+      },
+      {
+        "id": "E06",
+        "classification": "tn"
+      },
+      {
+        "id": "E07",
+        "classification": "fn"
+      },
+      {
+        "id": "E08",
+        "classification": "tn"
+      },
+      {
+        "id": "E09",
+        "classification": "fn"
+      },
+      {
+        "id": "E10",
+        "classification": "tn"
+      },
+      {
+        "id": "E11",
+        "classification": "fn"
+      },
+      {
+        "id": "E12",
+        "classification": "tn"
+      },
+      {
+        "id": "E13",
+        "classification": "fn"
+      },
+      {
+        "id": "E14",
+        "classification": "tn"
+      },
+      {
+        "id": "E15",
+        "classification": "fn"
+      },
+      {
+        "id": "E16",
+        "classification": "tn"
+      },
+      {
+        "id": "E17",
+        "classification": "fn"
+      },
+      {
+        "id": "E18",
+        "classification": "tn"
+      },
+      {
+        "id": "E19",
+        "classification": "fn"
+      },
+      {
+        "id": "E20",
+        "classification": "tn"
+      },
+      {
+        "id": "E21",
+        "classification": "fn"
+      },
+      {
+        "id": "E22",
+        "classification": "tn"
+      },
+      {
+        "id": "E23",
+        "classification": "fn"
+      },
+      {
+        "id": "E24",
+        "classification": "tn"
+      }
+    ],
+    "gate_cases": 576,
+    "gate_violations": []
+  }
+}
