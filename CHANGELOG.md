@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1 — 2026-12-26
+Hardened diagnostic output. Verification reports and runtime CLI errors now contain only fixed reason codes, bounded counts and entry indices. Unknown or malformed error text is replaced by `invalid-or-unreadable-error`, and an inconsistent internal report returns `review-required`. A non-Boolean internal anchor status is refused. The preventive code-scanning alert that led to this change is closed. No disclosure is known. Valid manifests, exit codes and the report schema are unchanged. 52 regression tests.
+
 ## 0.2.0 — 2026-12-22
 Optional exact-byte trusted manifest anchor (canonical variant for the object API), pre-encoding bounded manifest validation, unambiguous path rules, a held root descriptor per operation and explicit anchor status. Frozen contract output, separate measured synthetic PT/EN advisory limitations, version check and supported-platform CI coverage.
 
