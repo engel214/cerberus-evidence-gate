@@ -32,6 +32,72 @@ class GateError(ValueError):
     """Bounded, redacted failure."""
 
 
+def _public_error_reason(exc):
+    """Return only an enumerated literal; never format arbitrary exception text."""
+    args = exc.args
+    if len(args) != 1 or type(args[0]) is not str:
+        return "invalid-or-unreadable-error"
+    if args[0] == "cross-device-path":
+        return "cross-device-path"
+    if args[0] == "directory-case-conflict":
+        return "directory-case-conflict"
+    if args[0] == "duplicate-json-key":
+        return "duplicate-json-key"
+    if args[0] == "duplicate-or-case-conflict":
+        return "duplicate-or-case-conflict"
+    if args[0] == "duplicate-or-invalid-path":
+        return "duplicate-or-invalid-path"
+    if args[0] == "duplicate-path":
+        return "duplicate-path"
+    if args[0] == "file-budget-exceeded":
+        return "file-budget-exceeded"
+    if args[0] == "file-changed-during-read":
+        return "file-changed-during-read"
+    if args[0] == "file-directory-conflict":
+        return "file-directory-conflict"
+    if args[0] == "invalid-anchor-check-status":
+        return "invalid-anchor-check-status"
+    if args[0] == "invalid-digest":
+        return "invalid-digest"
+    if args[0] == "invalid-entry":
+        return "invalid-entry"
+    if args[0] == "invalid-entry-count":
+        return "invalid-entry-count"
+    if args[0] == "invalid-expected-manifest-digest":
+        return "invalid-expected-manifest-digest"
+    if args[0] == "invalid-limit":
+        return "invalid-limit"
+    if args[0] == "invalid-manifest-json":
+        return "invalid-manifest-json"
+    if args[0] == "invalid-manifest-schema":
+        return "invalid-manifest-schema"
+    if args[0] == "invalid-relative-path":
+        return "invalid-relative-path"
+    if args[0] == "invalid-size":
+        return "invalid-size"
+    if args[0] == "invalid-utf8":
+        return "invalid-utf8"
+    if args[0] == "manifest-budget-exceeded":
+        return "manifest-budget-exceeded"
+    if args[0] == "manifest-digest-mismatch":
+        return "manifest-digest-mismatch"
+    if args[0] == "manifest-total-budget-exceeded":
+        return "manifest-total-budget-exceeded"
+    if args[0] == "missing-file":
+        return "missing-file"
+    if args[0] == "not-isolated-regular-file":
+        return "not-isolated-regular-file"
+    if args[0] == "secure-open-unsupported":
+        return "secure-open-unsupported"
+    if args[0] == "text-budget-exceeded":
+        return "text-budget-exceeded"
+    if args[0] == "unknown-origin-or-action":
+        return "unknown-origin-or-action"
+    if args[0] == "unsafe-or-unreadable-file":
+        return "unsafe-or-unreadable-file"
+    return "invalid-or-unreadable-error"
+
+
 def _parts(name):
     if type(name) is not str or not 1 <= len(name) <= 512 or name.startswith("/"):
         raise GateError("invalid-relative-path")
@@ -251,6 +317,8 @@ def _check_expected_digest(raw, expected):
 
 
 def _verify_validated(root, manifest, trusted_digest_checked):
+    if type(trusted_digest_checked) is not bool:
+        raise GateError("invalid-anchor-check-status")
     entries = manifest["entries"]
     findings = []
     try:
@@ -265,17 +333,17 @@ def _verify_validated(root, manifest, trusted_digest_checked):
                     else:
                         reason = "match"
                 except GateError as exc:
-                    reason = ("content-size-exceeds-baseline" if str(exc) == "file-budget-exceeded"
-                              else str(exc))
+                    reason = ("content-size-exceeds-baseline" if _public_error_reason(exc) == "file-budget-exceeded"
+                              else _public_error_reason(exc))
                 findings.append({"entry": index, "reason": reason})
     except GateError as exc:
         # Preserve the report shape for an unavailable root without repeated opens.
-        findings = [{"entry": index, "reason": str(exc)}
+        findings = [{"entry": index, "reason": _public_error_reason(exc)}
                     for index in range(1, len(entries) + 1)]
     return {"schema": "cerberus-verification/1", "decision": "verified" if all(
         item["reason"] == "match" for item in findings) else "review-required",
         "checked": len(findings), "findings": findings,
-        "trusted_digest_checked": trusted_digest_checked,
+        "trusted_digest_checked": True if trusted_digest_checked else False,
         "notice": "Integrity matches a supplied baseline, not authenticity or safety."}
 
 
