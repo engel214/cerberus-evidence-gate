@@ -10,7 +10,7 @@ import stat
 import unicodedata
 from contextlib import contextmanager
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 MAX_FILE = 4 * 1024 * 1024
 MAX_TOTAL = 32 * 1024 * 1024
 MAX_MANIFEST = 128 * 1024
