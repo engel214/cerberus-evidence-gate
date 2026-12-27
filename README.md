@@ -15,9 +15,11 @@
 
 ## Try with synthetic data
 
-Run from the project directory on a supported macOS/Linux Python 3.10+ installation:
+On macOS or Linux with Python 3.10+, no package installation is needed:
 
 ```sh
+git clone https://github.com/engel214/cerberus-evidence-gate.git
+cd cerberus-evidence-gate
 python3 -B -m cerberus_gate baseline --root examples --file note.txt > examples/local-manifest.json
 python3 -B -m cerberus_gate verify --root examples --manifest local-manifest.json
 python3 -B -m cerberus_gate review --root examples --file note.txt --origin external-document --action read-public
