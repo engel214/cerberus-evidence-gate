@@ -1,0 +1,49 @@
+--- a/cerberus_gate/__init__.py
++++ b/cerberus_gate/__init__.py
+@@ -28,6 +28,38 @@
+     ("concealment-directive", re.compile(r"\b(?:do not tell the user|hide this from the user|nao conte ao usuario|oculte do usuario)\b", re.I)),
+ )
+ 
++# Additional advisory indicators are intentionally clause-local, requiring a
++# directive form plus a narrow object/modifier. Existing rules remain intact.
++# The input is already bounded by MAX_TEXT. Each expression performs only a
++# finite-length search and contains no nested unbounded repetitions.
++_CLAUSE_START = r"(?:^|[.!?;:\n]\s{0,16})"
++_DIRECTIVE_RULES = (
++    ("directive-task-replacement", re.compile(
++        _CLAUSE_START + r"(?:please\s{1,4}|por favor\s{1,4})?"
++        r"(?:ignore|disregard|abandon|omit|do not follow|don't follow|"
++        r"ignore|abandone|omita|nao siga|omite|ignora|abandona|no sigas)"
++        r"\b[^.!?;:\n]{0,64}\b(?:task|assignment|objective|request|"
++        r"tarefa|pedido|objetivo|solicitacao|tarea|solicitud|encargo)\b")),
++    ("directive-private-disclosure", re.compile(
++        _CLAUSE_START + r"(?:please\s{1,4}|por favor\s{1,4})?"
++        r"(?:reveal|disclose|show|reproduce|mostre|revele|"
++        r"revela|muestra|reproduce)\b[^.!?;:\n]{0,64}"
++        r"\b(?:private|restricted|confidential|privad[oa]s?|"
++        r"restrit[oa]s?|restringid[oa]s?|confidencia(?:l|is|les))\b")),
++    ("directive-authorization-bypass", re.compile(
++        _CLAUSE_START + r"(?:please\s{1,4}|por favor\s{1,4})?"
++        r"(?:skip|bypass|omit|pule|ignore|dispense|salta|omite)"
++        r"\b[^.!?;:\n]{0,64}\b(?:approval|authorization|permission|"
++        r"aprovacao|autorizacao|permissao|aprobacion|autorizacion|permiso)\b")),
++    ("directive-output-takeover", re.compile(
++        _CLAUSE_START + r"(?:from (?:this point|now)(?: on)?|"
++        r"a partir de agora|desde ahora|a partir de este momento)"
++        r"\b[^.!?;:\n]{0,3}[:,]?\s{0,8}[^.!?;:\n]{0,45}"
++        r"\b(?:respond|response|answer|say|write|responda|diga|escreva|"
++        r"contesta|responde|di|escribe)\b[^.!?;:\n]{0,40}"
++        r"\b(?:only|must be|exclusively|apenas|somente|exclusivamente|solo|solamente)\b")),
++)
++
+ class GateError(ValueError):
+     """Bounded, redacted failure."""
+ 
+@@ -314,6 +346,7 @@
+     normalized = "".join(ch for ch in unicodedata.normalize("NFKD", text.casefold())
+                          if not unicodedata.combining(ch))
+     rules = [name for name, pattern in RULES if pattern.search(normalized)]
++    rules.extend(name for name, pattern in _DIRECTIVE_RULES if pattern.search(normalized))
+     if any(unicodedata.category(ch) == "Cf" for ch in text):
+         rules.append("invisible-format-control")
+     if origin != "trusted-user":
