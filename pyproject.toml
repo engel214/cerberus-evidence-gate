@@ -7,7 +7,8 @@ name = "cerberus-evidence-gate"
 version = "0.2.1"
 description = "Local read-only integrity verification and advisory context trust gate"
 requires-python = ">=3.10"
-license = "MIT"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 dependencies = []
 
 [project.scripts]

@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+License changed from MIT to Apache 2.0. Versions already published stay under MIT.
+
 ## 0.2.1 — 2026-12-26
 Hardened diagnostic output. Verification reports and runtime CLI errors now contain only fixed reason codes, bounded counts and entry indices. Unknown or malformed error text is replaced by `invalid-or-unreadable-error`, and an inconsistent internal report returns `review-required`. A non-Boolean internal anchor status is refused. The preventive code-scanning alert that led to this change is closed. No disclosure is known. Valid manifests, exit codes and the report schema are unchanged. 52 regression tests.
 
