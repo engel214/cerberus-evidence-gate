@@ -8,7 +8,7 @@ CERBERUS is a narrow, local, read-only evidence tool, not a replacement for esta
 | [Wazuh FIM](https://documentation.wazuh.com/current/user-manual/capabilities/file-integrity/index.html) | Scheduled and live filesystem integrity monitoring | Explicit bounded check only, no endpoint agent |
 | [Semgrep](https://docs.semgrep.dev/writing-rules/overview) | Static analysis rules and data flow | No source-code vulnerability detection; only integrity and narrow text indicators |
 
-No competitor was executed; the comparison is documentation-based. No claim of superiority. All files and messages in tests are synthetic, not a real incident or private deployment. The MIT candidate is independently implemented and contains no proprietary parent code or telemetry.
+No competitor was executed; the comparison is documentation-based. No claim of superiority. All files and messages in tests are synthetic, not a real incident or private deployment. The candidate is independently implemented and contains no proprietary parent code or telemetry.
 
 ## Maintenance gates
 
