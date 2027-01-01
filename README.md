@@ -1,6 +1,8 @@
 # CERBERUS Evidence Gate
 
-![CERBERUS. Evidence Gate. Verify integrity. Explain risk. Never execute inspected content.](docs/banner.svg)
+![CERBERUS. Evidence Gate. Verify integrity. Keep authorization separate. Three gold corners and three turquoise points represent separate verification decisions.](docs/banner.svg)
+
+[Visual identity / Identidade visual](docs/BRAND.md)
 
 **Local defensive verification, without executing inspected content.** This standalone Python proof of concept produces integrity and advisory trust decisions under explicit resource bounds. It is not an antivirus, endpoint detection system, sandbox, or guaranteed prompt-injection detector.
 
